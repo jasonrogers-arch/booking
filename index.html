@@ -59,7 +59,7 @@ h2{font:600 17px/1.3 var(--head);margin:0 0 10px}
 form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut);min-width:0}
 label.w{grid-column:1/-1}
-input,textarea{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;min-width:0}
+input,textarea,select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;min-width:0}
 textarea{min-height:76px;resize:vertical}
 .btn{font:600 15px var(--font);border:0;border-radius:8px;padding:11px 16px;background:var(--accent);color:var(--accent-fg);cursor:pointer}
 .btn.alt{background:transparent;color:var(--accent);border:1px solid var(--accent)}
@@ -88,7 +88,7 @@ pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px s
 <p class="note" id="built" style="margin-top:10px"></p>
 </section>
 
-<section class="card" id="rsec" aria-label="Rooms" hidden><h2>Times <span class="note" style="font-weight:400">(required)</span></h2><div class="trow"><label>Start time<input id="t1" type="time"></label><label>End time<input id="t2" type="time"></label></div><h2 style="margin-top:16px">Available rooms</h2><p class="note" style="margin-bottom:10px">Pick one or more rooms. Rooms already booked during your dates and times are greyed out.</p><div class="tabs" id="tabs"></div></section>
+<section class="card" id="rsec" aria-label="Rooms" hidden><h2>Times <span class="note" style="font-weight:400">(required)</span></h2><div class="trow"><label>Start time<select id="t1"></select></label><label>End time<select id="t2"></select></label></div><h2 style="margin-top:16px">Available rooms</h2><p class="note" style="margin-bottom:10px">Pick one or more rooms. Rooms already booked during your dates and times are greyed out.</p><div class="tabs" id="tabs"></div></section>
 
 <section class="card" id="msec" aria-label="Your bookings" hidden><h2>Your upcoming bookings</h2><ul class="mlist" id="mlist"></ul></section>
 
@@ -136,7 +136,7 @@ function dayInfo(day){const x=D.rooms.map(r=>info(day,r.id).k);const free=x.filt
 function span(x,y){const[s,e]=x<=y?[x,y]:[y,x];const d0=new Date(s+"T00:00:00Z"),out=[];for(let d=d0;iso(d)<=e;d=new Date(d.getTime()+864e5))out.push(iso(d));return out}
 function rooms(){const sec=$("#rsec");if(!(a&&b)){sec.hidden=true;return}
  sec.hidden=false;const days=span(a,b);const box=$("#tabs");box.innerHTML="";let any=false;
- {const q1=$("#t1").value,q2=$("#t2").value;if(!(q1&&q2&&q2>q1)){sel.clear();const p=document.createElement("p");p.className="note";p.style.gridColumn="1/-1";p.textContent=(q1&&q2)?"End time must be after start time.":"Enter your start and end time above to see which rooms are free at those hours.";box.append(p);return}}
+ {const q1=$("#t1").value,q2=$("#t2").value;if(!(q1&&q2&&q2>q1)){sel.clear();const p=document.createElement("p");p.className="note";p.style.gridColumn="1/-1";p.textContent=(q1&&q2)?"End time must be after start time.":"Choose your end time above to see which rooms are free at those hours.";box.append(p);return}}
  for(const r of D.rooms){const per=days.map(d=>info(d,r.id));const x=document.createElement("button");x.type="button";x.className="tab";
   const full=per.some(p=>p.k==="full"),part=per.some(p=>p.k==="part"),w1=$("#t1").value,w2=$("#t2").value,tv=w1&&w2&&w2>w1;
   const clash=tv&&per.some(p=>p.k==="part"&&p.iv.some(([s,e])=>w1<e&&w2>s));
@@ -172,9 +172,15 @@ $("#forget").onclick=()=>{try{localStorage.removeItem("tu_cust")}catch(e){}["#nm
  $("#msec").hidden=false})();
 $("#clr").onclick=()=>{a=b=null;single=false;sel.clear();draw()};
 ["#t1","#t2"].forEach(i=>$(i).addEventListener("input",rooms));
-/* If the end time lands before the start (usually AM typed by default), assume PM. */
-const fixT=()=>{const a=$("#t1").value,b=$("#t2").value;if(a&&b&&b<=a){const h=+b.slice(0,2);if(h<12){const f=pad(h+12)+b.slice(2);if(f>a)$("#t2").value=f}}};
-["#t1","#t2"].forEach(i=>$(i).addEventListener("change",()=>{fixT();rooms()}));
+/* Times: half-hour choices only. Start defaults to 8:00 AM; end must be after start. */
+const TSLOTS=[];for(let m=6*60;m<=21*60;m+=30)TSLOTS.push(pad(Math.floor(m/60))+":"+pad(m%60));
+const tlab=v=>{const[h,m]=v.split(":").map(Number);return((h+11)%12+1)+":"+pad(m)+" "+(h<12?"AM":"PM")};
+function fillEnd(){const st=$("#t1").value,cur=$("#t2").value,e=$("#t2");
+  e.innerHTML='<option value="">Choose…</option>'+TSLOTS.filter(v=>v>st).map(v=>'<option value="'+v+'">'+tlab(v)+'</option>').join("");
+  e.value=TSLOTS.includes(cur)&&cur>st?cur:""}
+$("#t1").innerHTML=TSLOTS.slice(0,-1).map(v=>'<option value="'+v+'">'+tlab(v)+'</option>').join("");
+$("#t1").value="08:00";fillEnd();
+$("#t1").addEventListener("change",()=>{fillEnd();rooms()});
 $("#prev").onclick=()=>{ym=ym[1]?[ym[0],ym[1]-1]:[ym[0]-1,11];draw()};
 $("#next").onclick=()=>{ym=ym[1]<11?[ym[0],ym[1]+1]:[ym[0]+1,0];draw()};
 async function sha(s){try{const h=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){return""}}
