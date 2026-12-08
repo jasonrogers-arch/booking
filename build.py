@@ -4,7 +4,7 @@ Usage:  python3 build.py                      rebuild pages only
         python3 build.py EVENTS_DIR YYYY-MM-DD  also rewrite availability.js from TUBC event JSON files
 Outputs: index.html (public page) and <slug>/index.html for every customer in customers.json."""
 import json,glob,os,sys
-ROOMS=[("r99","99 (KC Conf Room)"),("r102","102 (Conf Room)"),("r107","107"),("r109","109 (Meeting Lounge)"),("r601","601"),("r602","602"),("r612","612"),("studio","Studio")]
+ROOMS=[("r99","99 (KC Conf Room)"),("r102","102 (Studio Conf Room)"),("r107","107"),("r109","109 (Meeting Lounge)"),("r601","601"),("r602","602"),("r612","612")]
 here=os.path.dirname(os.path.abspath(__file__))
 if len(sys.argv)==3:
     ev_dir,today=sys.argv[1],sys.argv[2]
