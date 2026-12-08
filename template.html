@@ -16,8 +16,9 @@ h2{font:600 17px/1.3 var(--head);margin:0 0 10px}
 .sub{color:var(--mut);margin:6px 0 0;max-width:70ch}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
 .tabs{grid-auto-rows:1fr;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.nw{white-space:nowrap}
-.tab{text-align:center;font:inherit;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:8px 12px;border-radius:8px;cursor:pointer}
+.tab{position:relative;text-align:center;font:inherit;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:8px 32px;border-radius:8px;cursor:pointer}
 .tab small{display:block;font-size:11px;color:var(--mut);margin-top:2px}.tab[aria-pressed="true"] small{color:var(--accent-fg)}.tab:disabled{opacity:.5;cursor:not-allowed;background:repeating-linear-gradient(135deg,var(--full),var(--full) 5px,transparent 5px,transparent 9px)}
+.cap{position:absolute;top:4px;right:4px;min-width:26px;height:26px;padding:0 4px;box-sizing:border-box;border-radius:13px;border:1.5px solid var(--mut);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;line-height:1;color:var(--fg);background:var(--card)}.capn{font-size:11px;color:var(--mut);margin:6px 0 0}
 .tab[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .mh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
@@ -81,7 +82,7 @@ pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px s
 <p class="note" id="built" style="margin-top:10px"></p>
 </section>
 
-<section class="card" id="rsec" aria-label="Rooms" hidden><h2>Times <span class="note" style="font-weight:400">(required)</span></h2><div class="trow"><label>Start time<select id="t1"></select></label><label>End time<select id="t2"></select></label></div><h2 style="margin-top:16px">Available rooms</h2><p class="note" style="margin-bottom:10px">Pick one or more rooms. Rooms already booked during your dates and times are greyed out.</p><div class="tabs" id="tabs"></div></section>
+<section class="card" id="rsec" aria-label="Rooms" hidden><h2>Times <span class="note" style="font-weight:400">(required)</span></h2><div class="trow"><label>Start time<select id="t1"></select></label><label>End time<select id="t2"></select></label></div><h2 style="margin-top:16px">Available rooms</h2><p class="note" style="margin-bottom:10px">Pick one or more rooms. Rooms already booked during your dates and times are greyed out. The circle on a room shows its maximum headcount.</p><div class="tabs" id="tabs"></div></section>
 
 <section class="card" id="msec" aria-label="Your bookings" hidden><h2>Your upcoming bookings</h2><ul class="mlist" id="mlist"></ul></section>
 
@@ -134,6 +135,7 @@ function rooms(){const sec=$("#rsec");if(!(a&&b)){sec.hidden=true;return}
   const clash=tv&&per.some(p=>p.k==="part"&&p.iv.some(([s,e])=>w1<e&&w2>s));
   if(full||clash){if(FAV&&r.id===FAV.id)favBusy=true;x.disabled=true;sel.delete(r.id);x.innerHTML=r.name+"<small>"+(full?"Not free for these dates":"Booked during those times")+"</small>"}
   else{any=true;const fv=FAV&&r.id===FAV.id;if(fv&&!favOff&&sel.size===0)sel.add(r.id);x.innerHTML=r.name+"<small>"+(fv?"Your usual room · ":"")+(part?"Free at your times":"Available")+"</small>";x.setAttribute("aria-pressed",sel.has(r.id));x.onclick=()=>{if(fv&&sel.has(r.id))favOff=true;sel.has(r.id)?sel.delete(r.id):sel.add(r.id);rooms()}}
+  if(r.cap){x.insertAdjacentHTML("beforeend","<span class=cap title=\"Maximum headcount: "+r.cap.replace("+"," at the table, plus ")+(r.cap.includes("+")?" lounge chairs":"")+"\">"+r.cap.split("+")[0]+"</span>");}
   box.append(x)}
  if(favBusy&&any){const p=document.createElement("p");p.className="note";p.style.cssText="grid-column:1/-1;font-weight:600;color:#b45309;margin:0 0 4px";p.textContent="Room "+FAV.n+" isn\u2019t free for those dates and times. Please pick another room below.";box.prepend(p)}
  if(!any){const p=document.createElement("p");p.className="note";p.style.gridColumn="1/-1";p.textContent="No rooms are free for those dates and times. Try different dates or times, or call us.";box.append(p)}}

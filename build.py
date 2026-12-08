@@ -31,7 +31,8 @@ if len(sys.argv)==3:
     open(here+"/availability.js","w").write("window.AVAIL="+json.dumps({"busy":busy,"built":today},separators=(",",":"))+";\n")
     print({r:len(v) for r,v in busy.items()})
 tpl=open(here+"/template.html").read()
-rooms=json.dumps([{"id":r,"name":n} for r,n in ROOMS],separators=(",",":"))
+CAP={"r99":"8","r102":"13","r109":"14+10"}
+rooms=json.dumps([dict({"id":r,"name":n},**({"cap":CAP[r]} if r in CAP else {})) for r,n in ROOMS],separators=(",",":"))
 tpl=tpl.replace("/*__DATA__*/null","Object.assign({rooms:"+rooms+'},window.AVAIL||{busy:{},built:""})')
 i=tpl.index('<div class="wrap">');head,body=tpl[:i],tpl[i:]
 def page(prefix,customer):
