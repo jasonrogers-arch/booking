@@ -89,7 +89,7 @@ pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px s
 <label>Company<input id="co" autocomplete="organization"></label>
 <label>Email<input id="em" type="email" autocomplete="email"></label>
 <label>Phone<input id="ph" type="tel" autocomplete="tel"></label>
-<label>Number of people<input id="hc" type="number" min="1" inputmode="numeric"></label>
+<label>Number of people (required)<input id="hc" type="number" min="1" inputmode="numeric"></label>
 <label class="w">Anything we should know<textarea id="nt"></textarea></label>
 <p class="err" id="err" role="alert"></p>
 <div class="row w" style="grid-column:1/-1"><button class="btn" type="submit">Send request</button></div>
@@ -181,6 +181,7 @@ $("#f").addEventListener("submit",async ev=>{ev.preventDefault();const er=$("#er
  if(!$("#t1").value||!$("#t2").value){er.textContent="Choose your start and end time.";return}
  if($("#t2").value<=$("#t1").value){er.textContent="End time must be after start time.";return}
  if(!sel.size){er.textContent="Pick at least one room.";return}
+ if(!(+$("#hc").value>=1)){er.textContent="Enter how many people will attend.";$("#hc").focus();return}
  const rn=D.rooms.filter(r=>sel.has(r.id)).map(r=>r.name).join(", ");
  let ap="";if(APPROVED.length){ap="\nOn approved customer list: "+(APPROVED.includes(await sha(em.toLowerCase()))?"yes":"no")}
  const L=["Room request",(sel.size>1?"Rooms: ":"Room: ")+rn,"Dates: "+a+(a===b?"":" to "+b),"Times: "+($("#t1").value||"?")+" to "+($("#t2").value||"?"),"People: "+($("#hc").value||"?"),"Name: "+nm,"Company: "+co,"Email: "+em,"Phone: "+$("#ph").value.trim(),"Notes: "+$("#nt").value.trim()].join("\n")+(window.CUSTOMER?"\nCustomer page: "+window.CUSTOMER.company+" ("+window.CUSTOMER.slug+")":"")+ap;
