@@ -114,7 +114,7 @@ const tp=today.split("-").map(Number);
 const earliest=iso(new Date(Date.UTC(tp[0],tp[1]-1,tp[2]+2))); // no same-day or next-day requests
 const FAV=(()=>{const f=window.CUSTOMER&&window.CUSTOMER.favorite,r=f&&D.rooms.find(x=>x.id===f);return r?{id:r.id,n:r.name.split(" ")[0]}:null})();
 const MINE=window.MINE||[];
-let single=false,sel=new Set(),ym=[tp[0],tp[1]-1],a=null,b=null;
+let favOff=false,single=false,sel=new Set(),ym=[tp[0],tp[1]-1],a=null,b=null;
 const MN=["January","February","March","April","May","June","July","August","September","October","November","December"];
 const t12=t=>{if(!t)return"";const[h,m]=t.split(":").map(Number);return((h+11)%12+1)+(m?":"+pad(m):"")+(h<12?"a":"p")};
 function closed(y,m,d){if(m===0&&d===1)return true;if(m===6&&d===4)return true;if(m===11&&d===25)return true;
@@ -124,14 +124,15 @@ function info(day,room){let parts=[];for(const[s,e,t1,t2]of D.busy[room]||[]){if
 function dayInfo(day){const x=D.rooms.map(r=>info(day,r.id).k);const free=x.filter(k=>k!=="full").length;if(!free)return{k:"full"};return{k:x.every(k=>k==="open")?"open":"part",n:free}}
 function span(x,y){const[s,e]=x<=y?[x,y]:[y,x];const d0=new Date(s+"T00:00:00Z"),out=[];for(let d=d0;iso(d)<=e;d=new Date(d.getTime()+864e5))out.push(iso(d));return out}
 function rooms(){const sec=$("#rsec");if(!(a&&b)){sec.hidden=true;return}
- sec.hidden=false;const days=span(a,b);const box=$("#tabs");box.innerHTML="";let any=false;
+ sec.hidden=false;const days=span(a,b);const box=$("#tabs");box.innerHTML="";let any=false,favBusy=false;
  {const q1=$("#t1").value,q2=$("#t2").value;if(!(q1&&q2&&q2>q1)){sel.clear();const p=document.createElement("p");p.className="note";p.style.gridColumn="1/-1";p.textContent=(q1&&q2)?"End time must be after start time.":"Choose your end time above to see which rooms are free at those hours.";box.append(p);return}}
  for(const r of D.rooms){const per=days.map(d=>info(d,r.id));const x=document.createElement("button");x.type="button";x.className="tab";
   const full=per.some(p=>p.k==="full"),part=per.some(p=>p.k==="part"),w1=$("#t1").value,w2=$("#t2").value,tv=w1&&w2&&w2>w1;
   const clash=tv&&per.some(p=>p.k==="part"&&p.iv.some(([s,e])=>w1<e&&w2>s));
-  if(full||clash){x.disabled=true;sel.delete(r.id);x.innerHTML=r.name+"<small>"+(full?"Not free for these dates":"Booked during those times")+"</small>"}
-  else{any=true;x.innerHTML=r.name+"<small>"+(part?"Free at your times":"Available")+"</small>";x.setAttribute("aria-pressed",sel.has(r.id));x.onclick=()=>{sel.has(r.id)?sel.delete(r.id):sel.add(r.id);rooms()}}
+  if(full||clash){if(FAV&&r.id===FAV.id)favBusy=true;x.disabled=true;sel.delete(r.id);x.innerHTML=r.name+"<small>"+(full?"Not free for these dates":"Booked during those times")+"</small>"}
+  else{any=true;const fv=FAV&&r.id===FAV.id;if(fv&&!favOff&&sel.size===0)sel.add(r.id);x.innerHTML=r.name+"<small>"+(fv?"Your usual room · ":"")+(part?"Free at your times":"Available")+"</small>";x.setAttribute("aria-pressed",sel.has(r.id));x.onclick=()=>{if(fv&&sel.has(r.id))favOff=true;sel.has(r.id)?sel.delete(r.id):sel.add(r.id);rooms()}}
   box.append(x)}
+ if(favBusy&&any){const p=document.createElement("p");p.className="note";p.style.cssText="grid-column:1/-1;font-weight:600;color:#b45309;margin:0 0 4px";p.textContent="Room "+FAV.n+" isn\u2019t free for those dates and times. Please pick another room below.";box.prepend(p)}
  if(!any){const p=document.createElement("p");p.className="note";p.style.gridColumn="1/-1";p.textContent="No rooms are free for those dates and times. Try different dates or times, or call us.";box.append(p)}}
 function draw(){const[y,m]=ym;$("#mt").textContent=MN[m]+" "+y;
  const min=tp[0]*12+tp[1]-1;$("#prev").disabled=y*12+m<=min;$("#next").disabled=y*12+m>=min+12;
@@ -150,7 +151,7 @@ function draw(){const[y,m]=ym;$("#mt").textContent=MN[m]+" "+y;
   if(rng.includes(ds))el.classList.add(ds===a||ds===b?"sel":"inr");g.append(el)}
  const fmt=s=>new Date(s+"T00:00:00Z").toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
  $("#picked").textContent=!a?"Choose your first day.":single?fmt(a)+". Need more than one day? Tap your last day."+"":fmt(a)+" to "+fmt(b)+". Tap any day to start over.";$("#clr").hidden=!a;rooms()}
-function pick(ds){if(a&&single){if(ds===a){a=b=null;single=false;sel.clear();draw();return}const lo=ds<a?ds:a,hi=ds<a?a:ds;const bad=span(lo,hi).find(x=>dayInfo(x).k==="full");if(bad){$("#picked").textContent="That range includes a fully booked day. Choose dates with no hatched days in between.";a=b=ds;single=true;sel.clear();draw();return}a=lo;b=hi;single=false}else{a=b=ds;single=true;sel.clear()}draw()}
+function pick(ds){favOff=false;if(a&&single){if(ds===a){a=b=null;single=false;sel.clear();draw();return}const lo=ds<a?ds:a,hi=ds<a?a:ds;const bad=span(lo,hi).find(x=>dayInfo(x).k==="full");if(bad){$("#picked").textContent="That range includes a fully booked day. Choose dates with no hatched days in between.";a=b=ds;single=true;sel.clear();draw();return}a=lo;b=hi;single=false}else{a=b=ds;single=true;sel.clear()}draw()}
 (function(){const C=window.CUSTOMER;if(C){$("#nm").value=C.name||"";$("#co").value=C.company||"";$("#em").value=C.email||"";$("#ph").value=C.phone||"";$("#forwho").hidden=false;$("#forwho").textContent="Booking for "+C.company;
 if(C.logo){const hl=document.querySelector(".hd .logo"),bar=document.createElement("div");bar.className="cbar";bar.innerHTML='<img class="clogo" alt="'+C.company.replace(/&/g,"&amp;")+'" src="'+C.logo+'"><span class="by"><span>Booking at<br>Training Umbrella</span><img class="tusm" alt="Training Umbrella" src="'+(hl?hl.src:"")+'"></span>';document.querySelector(".wrap").prepend(bar);document.body.classList.add("cust")}
 return}
@@ -159,7 +160,7 @@ $("#forget").onclick=()=>{try{localStorage.removeItem("tu_cust")}catch(e){}["#nm
 (function(){if(!MINE.length)return;const f=s=>new Date(s+"T00:00:00Z").toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",timeZone:"UTC"});
  const ul=$("#mlist");for(const[s,e,t1,t2,rm]of MINE){const li=document.createElement("li");const when=t1&&t2?t12(t1)+" to "+t12(t2):"All day";li.innerHTML="<b>"+f(s)+(e!==s?" to "+f(e):"")+"</b><span>Room "+rm+"</span><span>"+when+"</span>";ul.append(li)}
  $("#msec").hidden=false})();
-$("#clr").onclick=()=>{a=b=null;single=false;sel.clear();draw()};
+$("#clr").onclick=()=>{favOff=false;a=b=null;single=false;sel.clear();draw()};
 ["#t1","#t2"].forEach(i=>$(i).addEventListener("input",rooms));
 /* Times: half-hour choices only. Start defaults to 8:00 AM; end must be after start. */
 const TSLOTS=[];for(let m=6*60;m<=21*60;m+=30)TSLOTS.push(pad(Math.floor(m/60))+":"+pad(m%60));
