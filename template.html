@@ -161,6 +161,9 @@ $("#forget").onclick=()=>{try{localStorage.removeItem("tu_cust")}catch(e){}["#nm
  $("#msec").hidden=false})();
 $("#clr").onclick=()=>{a=b=null;single=false;sel.clear();draw()};
 ["#t1","#t2"].forEach(i=>$(i).addEventListener("input",rooms));
+/* If the end time lands before the start (usually AM typed by default), assume PM. */
+const fixT=()=>{const a=$("#t1").value,b=$("#t2").value;if(a&&b&&b<=a){const h=+b.slice(0,2);if(h<12){const f=pad(h+12)+b.slice(2);if(f>a)$("#t2").value=f}}};
+["#t1","#t2"].forEach(i=>$(i).addEventListener("change",()=>{fixT();rooms()}));
 $("#prev").onclick=()=>{ym=ym[1]?[ym[0],ym[1]-1]:[ym[0]-1,11];draw()};
 $("#next").onclick=()=>{ym=ym[1]<11?[ym[0],ym[1]+1]:[ym[0]+1,0];draw()};
 async function sha(s){try{const h=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){return""}}
