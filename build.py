@@ -9,17 +9,25 @@ here=os.path.dirname(os.path.abspath(__file__))
 if len(sys.argv)==3:
     ev_dir,today=sys.argv[1],sys.argv[2]
     ids={r for r,_ in ROOMS};busy={r:[] for r in ids}
+    def expand(d):
+        # one booking can be shown in several rooms: main room in "cal", extras in "xc"
+        out=[d]
+        for r in (d.get("xc") or []):
+            if r and r!=d.get("cal"):out.append(dict(d,cal=r))
+        return out
     for f in glob.glob(ev_dir+"/*.json"):
-        d=json.load(open(f));c=d.get("cal")
-        if c not in ids:continue
-        s=d.get("start");e=d.get("end") or s
-        if not s or e<today:continue
-        busy[c].append([s,e,d.get("t1") or "",d.get("t2") or ""])
+        for d in expand(json.load(open(f))):
+            c=d.get("cal")
+            if c not in ids:continue
+            s=d.get("start");e=d.get("end") or s
+            if not s or e<today:continue
+            busy[c].append([s,e,d.get("t1") or "",d.get("t2") or ""])
     for r in busy:busy[r].sort()
     ALL=[]
     for f in glob.glob(ev_dir+"/*.json"):
-        d=json.load(open(f));d["_id"]=os.path.basename(f)[:-5]
-        if (d.get("cal") in ids or d.get("cal")=="reminder") and (d.get("end") or d.get("start") or "")>=today:ALL.append(d)
+        d0=json.load(open(f));d0["_id"]=os.path.basename(f)[:-5]
+        for d in expand(d0):
+            if (d.get("cal") in ids or d.get("cal")=="reminder") and (d.get("end") or d.get("start") or "")>=today:ALL.append(d)
     open(here+"/availability.js","w").write("window.AVAIL="+json.dumps({"busy":busy,"built":today},separators=(",",":"))+";\n")
     print({r:len(v) for r,v in busy.items()})
 tpl=open(here+"/template.html").read()
