@@ -56,7 +56,10 @@ textarea{min-height:76px;resize:vertical}
 .btn{font:600 15px var(--font);border:0;border-radius:8px;padding:11px 16px;background:var(--accent);color:var(--accent-fg);cursor:pointer}
 .btn.alt{background:transparent;color:var(--accent);border:1px solid var(--accent)}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.err{color:var(--err);margin:0;min-height:1.4em;grid-column:1/-1}
+.req{color:#b91c1c;font-size:13px;font-weight:700;margin-left:6px}
+#hc.bad{border-color:#dc2626;box-shadow:0 0 0 3px rgba(220,38,38,.28);background:#fff5f5}
+#hc::-webkit-outer-spin-button,#hc::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}#hc{-moz-appearance:textfield}
+.err{color:var(--err);font-weight:600;margin:0;min-height:1.4em;grid-column:1/-1}
 pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;font:13px/1.5 ui-monospace,Menlo,monospace;margin:10px 0;color:var(--fg)}
 .note{color:var(--mut);font-size:13px;margin:0}
 @media (max-width:520px){.trow{grid-template-columns:1fr 1fr}.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}form{grid-template-columns:1fr}.day{min-height:44px}.day small{display:none}.day small.fv,.day small.mine{display:block;font-size:9px}}
@@ -89,7 +92,7 @@ pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px s
 <label>Company<input id="co" autocomplete="organization"></label>
 <label>Email<input id="em" type="email" autocomplete="email"></label>
 <label>Phone<input id="ph" type="tel" autocomplete="tel"></label>
-<label>Number of people (required)<input id="hc" type="number" min="1" inputmode="numeric"></label>
+<label>Number of people <b class="req">* Required</b><input id="hc" type="number" min="1" inputmode="numeric" placeholder="Type how many people" aria-required="true"></label>
 <label class="w">Anything we should know<textarea id="nt"></textarea></label>
 <p class="err" id="err" role="alert"></p>
 <div class="row w" style="grid-column:1/-1"><button class="btn" type="submit">Send request</button></div>
@@ -174,14 +177,15 @@ $("#t1").addEventListener("change",()=>{fillEnd();rooms()});
 $("#prev").onclick=()=>{ym=ym[1]?[ym[0],ym[1]-1]:[ym[0]-1,11];draw()};
 $("#next").onclick=()=>{ym=ym[1]<11?[ym[0],ym[1]+1]:[ym[0]+1,0];draw()};
 async function sha(s){try{const h=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){return""}}
-$("#f").addEventListener("submit",async ev=>{ev.preventDefault();const er=$("#err");er.textContent="";
+$("#hc").addEventListener("input",()=>$("#hc").classList.remove("bad"));
+$("#f").addEventListener("submit",async ev=>{ev.preventDefault();const er=$("#err");er.textContent="";$("#hc").classList.remove("bad");
  const nm=$("#nm").value.trim(),em=$("#em").value.trim(),co=$("#co").value.trim();
  if(!a||!b){er.textContent="Choose your first and last day on the calendar first.";return}
  if(!nm||!/^\S+@\S+\.\S+$/.test(em)){er.textContent="Enter your name and a valid email address.";return}
  if(!$("#t1").value||!$("#t2").value){er.textContent="Choose your start and end time.";return}
  if($("#t2").value<=$("#t1").value){er.textContent="End time must be after start time.";return}
  if(!sel.size){er.textContent="Pick at least one room.";return}
- if(!(+$("#hc").value>=1)){er.textContent="Enter how many people will attend.";$("#hc").focus();return}
+ if(!(+$("#hc").value>=1)){er.textContent="Please enter how many people will attend. This is required.";$("#hc").classList.add("bad");$("#hc").scrollIntoView({block:"center",behavior:"smooth"});$("#hc").focus();return}
  const rn=D.rooms.filter(r=>sel.has(r.id)).map(r=>r.name).join(", ");
  let ap="";if(APPROVED.length){ap="\nOn approved customer list: "+(APPROVED.includes(await sha(em.toLowerCase()))?"yes":"no")}
  const L=["Room request",(sel.size>1?"Rooms: ":"Room: ")+rn,"Dates: "+a+(a===b?"":" to "+b),"Times: "+($("#t1").value||"?")+" to "+($("#t2").value||"?"),"People: "+($("#hc").value||"?"),"Name: "+nm,"Company: "+co,"Email: "+em,"Phone: "+$("#ph").value.trim(),"Notes: "+$("#nt").value.trim()].join("\n")+(window.CUSTOMER?"\nCustomer page: "+window.CUSTOMER.company+" ("+window.CUSTOMER.slug+")":"")+ap;
