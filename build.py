@@ -31,7 +31,7 @@ if len(sys.argv)==3:
     open(here+"/availability.js","w").write("window.AVAIL="+json.dumps({"busy":busy,"built":today},separators=(",",":"))+";\n")
     print({r:len(v) for r,v in busy.items()})
 tpl=open(here+"/template.html").read()
-CAP={"r99":"8","r102":"13","r109":"14+10"}
+CAP={"r99":"8","r102":"13","r107":"68-72","r109":"14+10","r601":"42","r602":"68-72","r612":"52"}
 rooms=json.dumps([dict({"id":r,"name":n},**({"cap":CAP[r]} if r in CAP else {})) for r,n in ROOMS],separators=(",",":"))
 tpl=tpl.replace("/*__DATA__*/null","Object.assign({rooms:"+rooms+'},window.AVAIL||{busy:{},built:""})')
 i=tpl.index('<div class="wrap">');head,body=tpl[:i],tpl[i:]
