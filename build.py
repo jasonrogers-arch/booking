@@ -11,10 +11,12 @@ if len(sys.argv)==3:
     ids={r for r,_ in ROOMS};busy={r:[] for r in ids}
     def expand(d):
         # one booking can be shown in several rooms: main room in "cal", extras in "xc"
-        out=[d]
-        for r in (d.get("xc") or []):
-            if r and r!=d.get("cal"):out.append(dict(d,cal=r))
-        return out
+        # Studio and 102 are the same dual-purpose space, so a Studio booking counts as 102
+        seen=[]
+        for r in [d.get("cal")]+list(d.get("xc") or []):
+            r="r102" if r=="studio" else r
+            if r and r not in seen:seen.append(r)
+        return [dict(d,cal=r) for r in seen]
     for f in glob.glob(ev_dir+"/*.json"):
         for d in expand(json.load(open(f))):
             c=d.get("cal")
@@ -23,6 +25,7 @@ if len(sys.argv)==3:
             if not s or e<today:continue
             busy[c].append([s,e,d.get("t1") or "",d.get("t2") or ""])
     for r in busy:busy[r].sort()
+    busy["studio"]=list(busy["r102"])  # same space: pages that still list Studio must match 102
     ALL=[]
     for f in glob.glob(ev_dir+"/*.json"):
         d0=json.load(open(f));d0["_id"]=os.path.basename(f)[:-5]
